@@ -1,0 +1,1131 @@
+```html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vistoria Cautelar Veicular — Laudo Técnico</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fonte Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Estilos base e ajustes para impressão / PDF */
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+
+    /* Transições suaves para abas e modais */
+    .tab-content {
+      animation: fadeIn 0.2s ease-in-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Estilos dedicados para geração de Laudo em PDF via window.print() */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        font-size: 11px !important;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      .print-only {
+        display: block !important;
+      }
+
+      .print-card {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+        break-inside: avoid;
+        page-break-inside: avoid;
+        margin-bottom: 12px !important;
+      }
+
+      .print-grid-2 {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+      }
+
+      .print-grid-3 {
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+      }
+
+      @page {
+        size: A4;
+        margin: 12mm;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Barra de Notificação / Toast (substitui alert/confirm) -->
+  <div id="toast-container" class="no-print fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0"></div>
+
+  <!-- Modal de Confirmação Customizado -->
+  <div id="confirm-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200">
+      <h3 id="confirm-title" class="text-lg font-bold text-slate-900">Confirmar ação</h3>
+      <p id="confirm-message" class="text-sm text-slate-600 mt-2">Tem certeza que deseja continuar?</p>
+      <div class="mt-6 flex justify-end gap-3">
+        <button id="confirm-cancel-btn" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition">
+          Cancelar
+        </button>
+        <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 transition">
+          Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cabeçalho Principal -->
+  <header class="no-print sticky top-0 z-40 bg-slate-900 text-white shadow-md border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center shadow-inner">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold leading-tight tracking-tight">Vistoria Cautelar Pro</h1>
+          <p class="text-xs text-slate-400">Laudo Estrutural, Pintura, Chassi &amp; Registro Fotográfico</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <span id="autosave-badge" class="hidden sm:inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          Rascunho pronto
+        </span>
+        <button onclick="saveDraft(true)" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 transition flex items-center gap-1.5">
+          <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 3H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V7l-4-4z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 21v-8H7v8M7 3v5h8"/>
+          </svg>
+          Salvar Rascunho
+        </button>
+        <button onclick="requestClearForm()" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-rose-900/60 hover:text-rose-200 border border-slate-700 transition">
+          Novo Laudo
+        </button>
+        <button onclick="switchTab('laudo')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition shadow-sm flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5zm-3 0h.008v.008H15V10.5z"/>
+          </svg>
+          Ver Laudo / PDF
+        </button>
+      </div>
+    </div>
+
+    <!-- Navegação por Abas -->
+    <nav class="bg-slate-800/80 border-t border-slate-700/60 overflow-x-auto">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-1 py-2 min-w-max">
+        <button data-tab="dados" onclick="switchTab('dados')" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2">
+          <span>1. Dados &amp; Parecer</span>
+        </button>
+        <button data-tab="estrutura" onclick="switchTab('estrutura')" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2">
+          <span>2. Inspeção Estrutural</span>
+        </button>
+        <button data-tab="pintura" onclick="switchTab('pintura')" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2">
+          <span>3. Pintura (µm)</span>
+        </button>
+        <button data-tab="fotos" onclick="switchTab('fotos')" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2">
+          <span>4. Fotos</span>
+          <span id="photo-count-badge" class="px-1.5 py-0.5 text-[10px] rounded-full bg-slate-700 text-slate-200">0</span>
+        </button>
+        <button data-tab="laudo" onclick="switchTab('laudo')" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2">
+          <span>5. Laudo Consolidado</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- SEÇÃO 1: DADOS DO VEÍCULO E CLIENTE -->
+    <section id="tab-dados" class="tab-content no-print space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 mb-5 border-b border-slate-100">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">1. Dados do Veículo e Cliente</h2>
+            <p class="text-sm text-slate-500">Preencha a identificação completa conforme documento (CRLV-e) e aferição física.</p>
+          </div>
+          <div id="status-preview-pill" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+            Parecer: Aprovado
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Placa</label>
+            <input id="f-placa" type="text" placeholder="Ex: ABC1D23" maxlength="8" oninput="this.value = this.value.toUpperCase(); scheduleSave();" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold uppercase tracking-wider focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Renavam</label>
+            <input id="f-renavam" type="text" placeholder="00000000000" maxlength="11" oninput="scheduleSave()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Marca / Modelo / Versão</label>
+            <input id="f-modelo" type="text" placeholder="Ex: Toyota Corolla XEi 2.0" oninput="scheduleSave()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Ano Fab. / Mod.</label>
+            <input id="f-ano" type="text" placeholder="Ex: 2022/2023" oninput="scheduleSave()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Cor</label>
+            <input id="f-cor" type="text" placeholder="Ex: Prata" oninput="scheduleSave()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Quilometragem (KM)</label>
+            <input id="f-km" type="number" min="0" placeholder="Ex: 45200" oninput="scheduleSave()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Chassi Gravado (17 dígitos)</label>
+            <input id="f-chassi" type="text" placeholder="Ex: 9BR..." maxlength="17" oninput="this.value = this.value.toUpperCase(); scheduleSave();" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono uppercase tracking-wider focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Número do Motor</label>
+            <input id="f-motor" type="text" placeholder="Ex: M20A-..." oninput="this.value = this.value.toUpperCase(); scheduleSave();" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono uppercase focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Data da Vistoria</label>
+            <input id="f-data" type="date" oninput="scheduleSave()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Cliente / Solicitante</label>
+            <input id="f-cliente" type="text" placeholder="Nome completo ou loja" oninput="scheduleSave()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Vistoriador Responsável</label>
+            <input id="f-vistoriador" type="text" placeholder="Nome e registro/credencial" oninput="scheduleSave()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Parecer Geral da Vistoria</label>
+            <select id="f-parecer" onchange="updateParecerBadge(); scheduleSave();" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none bg-white">
+              <option value="Aprovado">Aprovado</option>
+              <option value="Aprovado com Apontamentos">Aprovado com Apontamentos</option>
+              <option value="Reprovado">Reprovado</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="mt-5">
+          <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Conclusão / Observações Gerais do Laudo</label>
+          <textarea id="f-obs-geral" rows="3" placeholder="Resumo executivo das condições gerais, documentação e recomendações ao comprador..." oninput="scheduleSave()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none"></textarea>
+        </div>
+      </div>
+
+      <div class="flex justify-end">
+        <button onclick="switchTab('estrutura')" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition flex items-center gap-2">
+          Próximo: Inspeção Estrutural
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- SEÇÃO 2: INSPEÇÃO ESTRUTURAL -->
+    <section id="tab-estrutura" class="tab-content no-print hidden space-y-6">
+      <!-- Bloco Especial: Como exprimir / Parecer Técnico do Chassi e Longarina -->
+      <div class="bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-2xl shadow-md p-5 sm:p-6 border border-slate-700">
+        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-4">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30 mb-2">
+              Guia de Redação Técnica
+            </span>
+            <h2 class="text-lg sm:text-xl font-bold">Como exprimir / Parecer Técnico do Chassi e Longarina</h2>
+            <p class="text-xs sm:text-sm text-slate-300 mt-1">Clique nos atalhos abaixo para inserir frases técnicas padronizadas diretamente no parecer estrutural.</p>
+          </div>
+          <button onclick="clearTechnicalText()" class="self-start px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-700 hover:bg-slate-600 text-slate-200 transition">
+            Limpar texto
+          </button>
+        </div>
+
+        <!-- Botões de Frases Prontas -->
+        <div id="quick-phrases-container" class="flex flex-wrap gap-2 mb-4">
+          <!-- Renderizado via JS -->
+        </div>
+
+        <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wide mb-1.5">Parecer Técnico Redigido (Chassi e Longarinas)</label>
+        <textarea id="f-parecer-chassi" rows="4" oninput="scheduleSave()" placeholder="Clique nas frases prontas acima ou redija manualmente a avaliação técnica do chassi e das longarinas..." class="w-full px-3.5 py-3 rounded-xl bg-slate-950/60 border border-slate-600 text-sm text-white placeholder-slate-400 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none"></textarea>
+      </div>
+
+      <!-- Lista de Itens Estruturais -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 mb-5 border-b border-slate-100">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900">2. Avaliação de Componentes Estruturais</h3>
+            <p class="text-sm text-slate-500">Selecione o status e registre observações técnicas para cada ponto do monobloco.</p>
+          </div>
+          <div id="estrutura-summary-badges" class="flex flex-wrap gap-1.5 text-xs"></div>
+        </div>
+
+        <div id="estrutura-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Renderizado via JS -->
+        </div>
+      </div>
+
+      <div class="flex justify-between">
+        <button onclick="switchTab('dados')" class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-sm font-semibold transition">
+          ← Voltar
+        </button>
+        <button onclick="switchTab('pintura')" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition flex items-center gap-2">
+          Próximo: Inspeção de Pintura
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- SEÇÃO 3: INSPEÇÃO DE PINTURA -->
+    <section id="tab-pintura" class="tab-content no-print hidden space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 mb-5 border-b border-slate-100">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">3. Inspeção de Pintura (Medidor de Camada em µm)</h2>
+            <p class="text-sm text-slate-500">Informe a espessura aferida em micrômetros (µm). A classificação visual é automática.</p>
+          </div>
+          <!-- Legenda da Régua de Micrômetros -->
+          <div class="flex flex-wrap gap-2 text-xs font-semibold">
+            <span class="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-800 border border-sky-200">&lt;80 µm: Fina / Desgaste</span>
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 border border-emerald-200">80–150 µm: Original</span>
+            <span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 border border-amber-200">151–300 µm: Repintura</span>
+            <span class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-800 border border-rose-200">&gt;300 µm: Massa Plástica</span>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[640px]">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500 bg-slate-50">
+                <th class="py-3 px-4 rounded-tl-xl">Peça / Painel</th>
+                <th class="py-3 px-4 w-36">Espessura (µm)</th>
+                <th class="py-3 px-4 w-48">Classificação Automática</th>
+                <th class="py-3 px-4 w-44">Status / Acabamento</th>
+                <th class="py-3 px-4 rounded-tr-xl">Observações</th>
+              </tr>
+            </thead>
+            <tbody id="pintura-table-body" class="divide-y divide-slate-100 text-sm">
+              <!-- Renderizado via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="flex justify-between">
+        <button onclick="switchTab('estrutura')" class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-sm font-semibold transition">
+          ← Voltar
+        </button>
+        <button onclick="switchTab('fotos')" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition flex items-center gap-2">
+          Próximo: Registro Fotográfico
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- SEÇÃO 4: REGISTRO FOTOGRÁFICO -->
+    <section id="tab-fotos" class="tab-content no-print hidden space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+        <div class="pb-4 mb-5 border-b border-slate-100">
+          <h2 class="text-lg font-bold text-slate-900">4. Registro Fotográfico</h2>
+          <p class="text-sm text-slate-500">Tire fotos com a câmera do celular ou envie imagens do computador. As imagens são comprimidas automaticamente para caber no rascunho local.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Categoria da Foto</label>
+            <select id="photo-category" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-amber-500 outline-none">
+              <option value="Frente 45°">Frente 45°</option>
+              <option value="Traseira 45°">Traseira 45°</option>
+              <option value="Numeração do Chassi">Numeração do Chassi</option>
+              <option value="Numeração do Motor">Numeração do Motor</option>
+              <option value="Longarinas">Longarinas</option>
+              <option value="Medição de Pintura">Medição de Pintura</option>
+              <option value="Avarias / Detalhes">Avarias / Detalhes</option>
+              <option value="Interior / Hodômetro">Interior / Hodômetro</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Legenda / Descrição</label>
+            <input id="photo-caption" type="text" placeholder="Ex: Longarina dianteira esq. íntegra" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-amber-500 outline-none" />
+          </div>
+          <div class="flex flex-col justify-end">
+            <label class="w-full cursor-pointer inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition shadow-sm">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z"/>
+              </svg>
+              <span>Tirar Foto / Upload</span>
+              <input id="photo-input" type="file" accept="image/*" capture="environment" multiple onchange="handlePhotoUpload(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Galeria de Fotos -->
+        <div id="photos-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <!-- Renderizado via JS -->
+        </div>
+        <div id="photos-empty" class="text-center py-12 px-4 rounded-2xl border-2 border-dashed border-slate-200 text-slate-400">
+          <svg class="w-12 h-12 mx-auto mb-2 text-slate-300" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/>
+          </svg>
+          <p class="text-sm font-medium text-slate-500">Nenhuma foto adicionada ainda.</p>
+          <p class="text-xs mt-1">Escolha uma categoria acima e toque em "Tirar Foto / Upload".</p>
+        </div>
+      </div>
+
+      <div class="flex justify-between">
+        <button onclick="switchTab('pintura')" class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-sm font-semibold transition">
+          ← Voltar
+        </button>
+        <button onclick="switchTab('laudo')" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-bold transition flex items-center gap-2">
+          Gerar Laudo Consolidado
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- SEÇÃO 5: LAUDO CONSOLIDADO / IMPRESSÃO PDF -->
+    <section id="tab-laudo" class="tab-content hidden space-y-6">
+      <!-- Barra de ações do laudo (oculta na impressão) -->
+      <div class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">5. Laudo Técnico Consolidado</h2>
+          <p class="text-xs text-slate-500">Visualize o documento final antes de imprimir ou salvar em PDF.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="saveDraft(true)" class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 transition">
+            Salvar Rascunho
+          </button>
+          <button onclick="window.print()" class="px-4 py-2 rounded-xl text-sm font-bold bg-slate-900 hover:bg-slate-800 text-white transition flex items-center gap-2 shadow-sm">
+            <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5zm-3 0h.008v.008H15V10.5z"/>
+            </svg>
+            Imprimir / Salvar PDF
+          </button>
+        </div>
+      </div>
+
+      <!-- Folha do Laudo -->
+      <div id="report-container" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 print-card space-y-6">
+        <!-- Preenchido dinamicamente por renderReport() -->
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="no-print text-center py-6 text-xs text-slate-500">
+    Vistoria Cautelar Pro • Armazenamento local seguro no navegador (localStorage)
+  </footer>
+
+  <script>
+    // =========================================================================
+    // CONFIGURAÇÕES E DADOS PADRÃO
+    // =========================================================================
+    const STORAGE_KEY = 'vistoria_cautelar_pro_v1';
+
+    const STATUS_ESTRUTURA_OPTIONS = [
+      'Original',
+      'Retoque',
+      'Reparo Leve',
+      'Reparo Estrutural',
+      'Substituído',
+      'Danificado',
+    ];
+
+    const QUICK_PHRASES = [
+      'Longarina intacta, pontos de solda originais de fábrica.',
+      'Vestígios de funilaria e repintura na longarina dianteira.',
+      'Numeração do chassi sem sinais de adulteração, remarcação ou corrosão excessiva.',
+      'Sinais de tração/estiramento no chassi.',
+      'Longarina traseira sem indícios de colisão ou reparo estrutural.',
+      'Painel frontal e travessas alinhados, com fixações e selos originais.',
+      'Colunas A/B/C e caixas de ar íntegras, sem massa plástica ou solda não original.',
+      'Assoalho do porta-malas e monobloco preservados, sem marcas de estirador.',
+      'Corrosão superficial na região da gravação do chassi, porém caracteres legíveis.',
+    ];
+
+    const DEFAULT_ESTRUTURA_ITEMS = [
+      'Chassi (Gravação e Alinhamento)',
+      'Longarina Dianteira Esquerda',
+      'Longarina Dianteira Direita',
+      'Longarina Traseira Esquerda',
+      'Longarina Traseira Direita',
+      'Painel Frontal',
+      'Painel Traseiro',
+      'Colunas A / B / C (Esquerda)',
+      'Colunas A / B / C (Direita)',
+      'Caixas de Ar (Esq. / Dir.)',
+      'Assoalho / Porta-malas',
+      'Monobloco / Estrutura Geral',
+    ];
+
+    const DEFAULT_PINTURA_ITEMS = [
+      'Capô',
+      'Teto',
+      'Tampa Traseira',
+      'Para-lama Dianteiro Esq.',
+      'Para-lama Dianteiro Dir.',
+      'Porta Dianteira Esq.',
+      'Porta Dianteira Dir.',
+      'Porta Traseira Esq.',
+      'Porta Traseira Dir.',
+      'Lateral Traseira Esq.',
+      'Lateral Traseira Dir.',
+      'Para-choque Dianteiro',
+      'Para-choque Traseiro',
+    ];
+
+    // Estado principal da aplicação
+    let state = {
+      dados: {
+        placa: '',
+        renavam: '',
+        modelo: '',
+        ano: '',
+        cor: '',
+        km: '',
+        chassi: '',
+        motor: '',
+        data: new Date().toISOString().split('T')[0],
+        cliente: '',
+        vistoriador: '',
+        parecer: 'Aprovado',
+        obsGeral: '',
+        parecerChassi: '',
+      },
+      estrutura: DEFAULT_ESTRUTURA_ITEMS.map((nome) => ({
+        nome,
+        status: 'Original',
+        obs: '',
+      })),
+      pintura: DEFAULT_PINTURA_ITEMS.map((peca) => ({
+        peca,
+        microns: '',
+        status: 'Original',
+        obs: '',
+      })),
+      fotos: [],
+    };
+
+    let saveTimer = null;
+    let confirmCallback = null;
+
+    // =========================================================================
+    // UTILITÁRIOS DE UI (TOAST & MODAL)
+    // =========================================================================
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-emerald-900 text-emerald-50 border-emerald-700',
+        warning: 'bg-amber-900 text-amber-50 border-amber-700',
+        error: 'bg-rose-900 text-rose-50 border-rose-700',
+        info: 'bg-slate-900 text-slate-50 border-slate-700',
+      };
+      const el = document.createElement('div');
+      el.className = `px-4 py-3 rounded-xl border shadow-lg text-sm font-medium transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(6px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3000);
+    }
+
+    function openConfirm(title, message, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      confirmCallback = onConfirm;
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirm() {
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      confirmCallback = null;
+    }
+
+    document.getElementById('confirm-cancel-btn').addEventListener('click', closeConfirm);
+    document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+      if (typeof confirmCallback === 'function') confirmCallback();
+      closeConfirm();
+    });
+
+    // =========================================================================
+    // NAVEGAÇÃO POR ABAS
+    // =========================================================================
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach((el) => el.classList.add('hidden'));
+      const target = document.getElementById(`tab-${tabId}`);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        const isActive = btn.dataset.tab === tabId;
+        btn.className = isActive
+          ? 'tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 bg-amber-500 text-slate-950 shadow-sm'
+          : 'tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition flex items-center gap-2 text-slate-300 hover:bg-slate-700 hover:text-white';
+      });
+
+      if (tabId === 'laudo') {
+        collectFormData();
+        renderReport();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // =========================================================================
+    // PERSISTÊNCIA (LOCALSTORAGE)
+    // =========================================================================
+    function collectFormData() {
+      state.dados.placa = document.getElementById('f-placa').value.trim();
+      state.dados.renavam = document.getElementById('f-renavam').value.trim();
+      state.dados.modelo = document.getElementById('f-modelo').value.trim();
+      state.dados.ano = document.getElementById('f-ano').value.trim();
+      state.dados.cor = document.getElementById('f-cor').value.trim();
+      state.dados.km = document.getElementById('f-km').value.trim();
+      state.dados.chassi = document.getElementById('f-chassi').value.trim();
+      state.dados.motor = document.getElementById('f-motor').value.trim();
+      state.dados.data = document.getElementById('f-data').value;
+      state.dados.cliente = document.getElementById('f-cliente').value.trim();
+      state.dados.vistoriador = document.getElementById('f-vistoriador').value.trim();
+      state.dados.parecer = document.getElementById('f-parecer').value;
+      state.dados.obsGeral = document.getElementById('f-obs-geral').value.trim();
+      state.dados.parecerChassi = document.getElementById('f-parecer-chassi').value.trim();
+    }
+
+    function applyFormData() {
+      document.getElementById('f-placa').value = state.dados.placa || '';
+      document.getElementById('f-renavam').value = state.dados.renavam || '';
+      document.getElementById('f-modelo').value = state.dados.modelo || '';
+      document.getElementById('f-ano').value = state.dados.ano || '';
+      document.getElementById('f-cor').value = state.dados.cor || '';
+      document.getElementById('f-km').value = state.dados.km || '';
+      document.getElementById('f-chassi').value = state.dados.chassi || '';
+      document.getElementById('f-motor').value = state.dados.motor || '';
+      document.getElementById('f-data').value = state.dados.data || new Date().toISOString().split('T')[0];
+      document.getElementById('f-cliente').value = state.dados.cliente || '';
+      document.getElementById('f-vistoriador').value = state.dados.vistoriador || '';
+      document.getElementById('f-parecer').value = state.dados.parecer || 'Aprovado';
+      document.getElementById('f-obs-geral').value = state.dados.obsGeral || '';
+      document.getElementById('f-parecer-chassi').value = state.dados.parecerChassi || '';
+      updateParecerBadge();
+    }
+
+    function scheduleSave() {
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => saveDraft(false), 600);
+    }
+
+    function saveDraft(manual = false) {
+      try {
+        collectFormData();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        const badge = document.getElementById('autosave-badge');
+        const hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span>Salvo às ${hora}`;
+        if (manual) showToast('Rascunho salvo com sucesso no navegador!', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Erro ao salvar rascunho. Talvez o espaço de fotos excedeu o limite do navegador.', 'error');
+      }
+    }
+
+    function loadDraft() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.dados) {
+          state = {
+            ...state,
+            ...parsed,
+            dados: { ...state.dados, ...parsed.dados },
+            estrutura: Array.isArray(parsed.estrutura) ? parsed.estrutura : state.estrutura,
+            pintura: Array.isArray(parsed.pintura) ? parsed.pintura : state.pintura,
+            fotos: Array.isArray(parsed.fotos) ? parsed.fotos : [],
+          };
+        }
+      } catch (err) {
+        console.warn('Não foi possível carregar rascunho anterior:', err);
+      }
+    }
+
+    function requestClearForm() {
+      openConfirm(
+        'Iniciar Novo Laudo?',
+        'Todos os dados, medições e fotos atuais serão apagados para iniciar uma nova vistoria.',
+        () => {
+          localStorage.removeItem(STORAGE_KEY);
+          state = {
+            dados: {
+              placa: '', renavam: '', modelo: '', ano: '', cor: '', km: '',
+              chassi: '', motor: '', data: new Date().toISOString().split('T')[0],
+              cliente: '', vistoriador: '', parecer: 'Aprovado', obsGeral: '', parecerChassi: '',
+            },
+            estrutura: DEFAULT_ESTRUTURA_ITEMS.map((nome) => ({ nome, status: 'Original', obs: '' })),
+            pintura: DEFAULT_PINTURA_ITEMS.map((peca) => ({ peca, microns: '', status: 'Original', obs: '' })),
+            fotos: [],
+          };
+          applyFormData();
+          renderEstrutura();
+          renderPintura();
+          renderPhotos();
+          switchTab('dados');
+          showToast('Novo laudo iniciado.', 'info');
+        }
+      );
+    }
+
+    // =========================================================================
+    // SEÇÃO 1: BADGE DO PARECER
+    // =========================================================================
+    function getParecerStyle(parecer) {
+      if (parecer === 'Reprovado') return 'bg-rose-100 text-rose-800 border-rose-300';
+      if (parecer === 'Aprovado com Apontamentos') return 'bg-amber-100 text-amber-800 border-amber-300';
+      return 'bg-emerald-100 text-emerald-800 border-emerald-300';
+    }
+
+    function updateParecerBadge() {
+      const val = document.getElementById('f-parecer').value;
+      const pill = document.getElementById('status-preview-pill');
+      pill.textContent = `Parecer: ${val}`;
+      pill.className = `inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold border ${getParecerStyle(val)}`;
+    }
+
+    // =========================================================================
+    // SEÇÃO 2: ESTRUTURAL & FRASES PRONTAS
+    // =========================================================================
+    function renderQuickPhrases() {
+      const container = document.getElementById('quick-phrases-container');
+      container.innerHTML = QUICK_PHRASES.map((phrase, idx) => `
+        <button type="button" onclick="appendTechnicalPhrase(${idx})" class="text-left text-xs px-3 py-2 rounded-xl bg-slate-700/80 hover:bg-amber-500 hover:text-slate-950 text-slate-100 border border-slate-600 transition font-medium leading-snug">
+          + ${phrase}
+        </button>
+      `).join('');
+    }
+
+    function appendTechnicalPhrase(index) {
+      const textarea = document.getElementById('f-parecer-chassi');
+      const phrase = QUICK_PHRASES[index];
+      if (!phrase) return;
+      const current = textarea.value.trim();
+      if (current.includes(phrase)) {
+        showToast('Essa frase técnica já foi inserida.', 'info');
+        return;
+      }
+      textarea.value = current ? `${current}\n• ${phrase}` : `• ${phrase}`;
+      scheduleSave();
+      showToast('Frase técnica adicionada ao parecer!', 'success');
+    }
+
+    function clearTechnicalText() {
+      document.getElementById('f-parecer-chassi').value = '';
+      scheduleSave();
+    }
+
+    function getStatusColor(status) {
+      switch (status) {
+        case 'Original': return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        case 'Retoque': return 'bg-sky-50 text-sky-700 border-sky-200';
+        case 'Reparo Leve': return 'bg-amber-50 text-amber-700 border-amber-200';
+        case 'Reparo Estrutural':
+        case 'Danificado': return 'bg-rose-50 text-rose-700 border-rose-200';
+        case 'Substituído': return 'bg-violet-50 text-violet-700 border-violet-200';
+        default: return 'bg-slate-50 text-slate-700 border-slate-200';
+      }
+    }
+
+    function renderEstrutura() {
+      const list = document.getElementById('estrutura-list');
+      list.innerHTML = state.estrutura.map((item, idx) => `
+        <div class="rounded-xl border border-slate-200 p-4 bg-slate-50/50 hover:bg-white transition">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
+            <span class="text-sm font-bold text-slate-800">${item.nome}</span>
+            <select onchange="updateEstrutura(${idx}, 'status', this.value)" class="px-2.5 py-1.5 rounded-lg border text-xs font-bold outline-none ${getStatusColor(item.status)}">
+              ${STATUS_ESTRUTURA_OPTIONS.map((opt) => `<option value="${opt}" ${item.status === opt ? 'selected' : ''}>${opt}</option>`).join('')}
+            </select>
+          </div>
+          <input type="text" value="${escapeHtml(item.obs)}" placeholder="Observação técnica (opcional)..." oninput="updateEstrutura(${idx}, 'obs', this.value)" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs focus:ring-2 focus:ring-amber-500 outline-none" />
+        </div>
+      `).join('');
+      updateEstruturaSummary();
+    }
+
+    function updateEstrutura(idx, field, value) {
+      state.estrutura[idx][field] = value;
+      if (field === 'status') {
+        renderEstrutura();
+      } else {
+        updateEstruturaSummary();
+      }
+      scheduleSave();
+    }
+
+    function updateEstruturaSummary() {
+      const counts = {};
+      state.estrutura.forEach((i) => {
+        counts[i.status] = (counts[i.status] || 0) + 1;
+      });
+      const container = document.getElementById('estrutura-summary-badges');
+      container.innerHTML = Object.entries(counts)
+        .map(([st, c]) => `<span class="px-2.5 py-1 rounded-full border font-semibold ${getStatusColor(st)}">${st}: ${c}</span>`)
+        .join('');
+    }
+
+    // =========================================================================
+    // SEÇÃO 3: PINTURA (µm)
+    // =========================================================================
+    function classifyMicrons(val) {
+      if (val === '' || val === null || isNaN(val)) {
+        return { label: 'Não aferido', cls: 'bg-slate-100 text-slate-500 border-slate-200' };
+      }
+      const n = Number(val);
+      if (n < 80) return { label: 'Fina / Desgaste (<80)', cls: 'bg-sky-100 text-sky-800 border-sky-200' };
+      if (n <= 150) return { label: 'Original (80–150)', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200' };
+      if (n <= 300) return { label: 'Repintura (151–300)', cls: 'bg-amber-100 text-amber-800 border-amber-200' };
+      return { label: 'Massa Plástica (>300)', cls: 'bg-rose-100 text-rose-800 border-rose-200' };
+    }
+
+    function renderPintura() {
+      const tbody = document.getElementById('pintura-table-body');
+      tbody.innerHTML = state.pintura.map((item, idx) => {
+        const clsInfo = classifyMicrons(item.microns);
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="py-3 px-4 font-semibold text-slate-800">${item.peca}</td>
+            <td class="py-3 px-4">
+              <div class="relative flex items-center">
+                <input type="number" min="0" max="5000" value="${item.microns}" placeholder="Ex: 115" oninput="updatePinturaMicrons(${idx}, this.value)" class="w-full pr-8 pl-3 py-1.5 rounded-lg border border-slate-300 text-sm font-mono focus:ring-2 focus:ring-amber-500 outline-none" />
+                <span class="absolute right-2.5 text-xs text-slate-400">µm</span>
+              </div>
+            </td>
+            <td class="py-3 px-4">
+              <span id="pintura-badge-${idx}" class="inline-flex px-2.5 py-1 rounded-full border text-xs font-bold ${clsInfo.cls}">
+                ${clsInfo.label}
+              </span>
+            </td>
+            <td class="py-3 px-4">
+              <select onchange="updatePinturaField(${idx}, 'status', this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white outline-none focus:ring-2 focus:ring-amber-500">
+                ${['Original', 'Retoque', 'Repintura', 'Reparo c/ Massa', 'Substituída', 'Riscos / Avarias'].map((opt) => `<option value="${opt}" ${item.status === opt ? 'selected' : ''}>${opt}</option>`).join('')}
+              </select>
+            </td>
+            <td class="py-3 px-4">
+              <input type="text" value="${escapeHtml(item.obs)}" placeholder="Detalhes..." oninput="updatePinturaField(${idx}, 'obs', this.value)" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs outline-none focus:ring-2 focus:ring-amber-500" />
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function updatePinturaMicrons(idx, value) {
+      state.pintura[idx].microns = value;
+      const clsInfo = classifyMicrons(value);
+      const badge = document.getElementById(`pintura-badge-${idx}`);
+      if (badge) {
+        badge.textContent = clsInfo.label;
+        badge.className = `inline-flex px-2.5 py-1 rounded-full border text-xs font-bold ${clsInfo.cls}`;
+      }
+      scheduleSave();
+    }
+
+    function updatePinturaField(idx, field, value) {
+      state.pintura[idx][field] = value;
+      scheduleSave();
+    }
+
+    // =========================================================================
+    // SEÇÃO 4: REGISTRO FOTOGRÁFICO (COM COMPRESSÃO AUTOMÁTICA)
+    // =========================================================================
+    function compressImage(file, maxWidth = 1000, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = reject;
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onerror = reject;
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            let { width, height } = img;
+            if (width > maxWidth) {
+              height = Math.round((height * maxWidth) / width);
+              width = maxWidth;
+            }
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handlePhotoUpload(event) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+      const category = document.getElementById('photo-category').value;
+      const captionInput = document.getElementById('photo-caption');
+      const caption = captionInput.value.trim();
+
+      for (const file of files) {
+        try {
+          const dataUrl = await compressImage(file);
+          state.fotos.push({
+            id: Date.now() + Math.random(),
+            categoria: category,
+            legenda: caption || `${category} — ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`,
+            dataUrl,
+          });
+        } catch (err) {
+          console.error(err);
+          showToast('Não foi possível processar uma das imagens.', 'error');
+        }
+      }
+
+      captionInput.value = '';
+      event.target.value = '';
+      renderPhotos();
+      saveDraft(false);
+      showToast(`${files.length} foto(s) adicionada(s)!`, 'success');
+    }
+
+    function removePhoto(id) {
+      state.fotos = state.fotos.filter((f) => f.id !== id);
+      renderPhotos();
+      scheduleSave();
+      showToast('Foto removida.', 'info');
+    }
+
+    function renderPhotos() {
+      const grid = document.getElementById('photos-grid');
+      const empty = document.getElementById('photos-empty');
+      const badge = document.getElementById('photo-count-badge');
+      badge.textContent = state.fotos.length;
+
+      if (state.fotos.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      grid.innerHTML = state.fotos.map((f) => `
+        <div class="rounded-2xl overflow-hidden border border-slate-200 bg-white shadow-sm flex flex-col">
+          <div class="relative aspect-video bg-slate-100">
+            <img src="${f.dataUrl}" alt="${escapeHtml(f.legenda)}" class="w-full h-full object-cover" />
+            <span class="absolute top-2 left-2 px-2.5 py-1 rounded-lg bg-slate-900/80 text-white text-[11px] font-bold backdrop-blur-sm">
+              ${escapeHtml(f.categoria)}
+            </span>
+            <button onclick="removePhoto(${f.id})" title="Remover foto" class="absolute top-2 right-2 w-8 h-8 rounded-lg bg-rose-600/90 hover:bg-rose-700 text-white flex items-center justify-center shadow-md transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+              </svg>
+            </button>
+          </div>
+          <div class="p-3">
+            <p class="text-xs font-medium text-slate-700">${escapeHtml(f.legenda)}</p>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // SEÇÃO 5: RENDERIZAÇÃO DO LAUDO CONSOLIDADO (PRONTO PARA PDF)
+    // =========================================================================
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatDateBR(iso) {
+      if (!iso) return '—';
+      const [y, m, d] = iso.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function renderReport() {
+      const d = state.dados;
+      const container = document.getElementById('report-container');
+
+      const fotosHtml = state.fotos.length
+        ? `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 print-grid-3 gap-3">
+            ${state.fotos.map((f) => `
+              <div class="border border-slate-200 rounded-xl overflow-hidden break-inside-avoid">
+                <img src="${f.dataUrl}" alt="${escapeHtml(f.legenda)}" class="w-full h-40 object-cover" />
+                <div class="p-2 bg-slate-50 border-t border-slate-200">
+                  <p class="text-[11px] font-bold text-slate-800">${escapeHtml(f.categoria)}</p>
+                  <p class="text-[10px] text-slate-600">${escapeHtml(f.legenda)}</p>
+                </div>
+              </div>
+            `).join('')}
+          </div>`
+        : `<p class="text-xs text-slate-500 italic">Nenhuma foto anexada a este laudo.</p>`;
+
+      container.innerHTML = `
+        <!-- Cabeçalho do Laudo -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b-2 border-slate-900 pb-4">
+          <div>
+            <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">LAUDO DE VISTORIA CAUTELAR VEICULAR</h1>
+            <p class="text-xs text-slate-600 mt-0.5">Avaliação Estrutural, Chassi, Longarinas, Espessura de Pintura e Registro Fotográfico</p>
+          </div>
+          <div class="inline-flex flex-col items-start sm:items-end">
+            <span class="px-3.5 py-1.5 rounded-xl border-2 text-sm font-extrabold uppercase tracking-wide ${getParecerStyle(d.parecer)}">
+              ${escapeHtml(d.parecer)}
+            </span>
+            <span class="text-[11px] text-slate-500 mt-1">Data: ${formatDateBR(d.data)}</span>
+          </div>
+        </div>
+
+        <!-- Dados do Veículo -->
+        <div class="print-card">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2.5">1. Identificação do Veículo e Solicitante</h3>
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 print-grid-3 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs">
+            <div><span class="text-slate-500 block">Placa</span><strong class="text-sm font-bold text-slate-900">${escapeHtml(d.placa) || '—'}</strong></div>
+            <div><span class="text-slate-500 block">Marca / Modelo</span><strong class="text-slate-900">${escapeHtml(d.modelo) || '—'}</strong></div>
+            <div><span class="text-slate-500 block">Ano Fab./Mod.</span><strong class="text-slate-900">${escapeHtml(d.ano) || '—'}</strong></div>
+            <div><span class="text-slate-500 block">Cor</span><strong class="text-slate-900">${escapeHtml(d.cor) || '—'}</strong></div>
+            <div><span class="text-slate-500 block">Renavam</span><strong class="text-slate-900 font-mono">${escapeHtml(d.renavam) || '—'}</strong></div>
+            <div><span class="text-slate-500 block">Chassi Gravado</span><strong class="text-slate-900 font-mono">${escapeHtml(d.chassi) || '—'}</strong></div>
+            <div><span class="text-slate-500 block">Nº do Motor</span><strong class="text-slate-900 font-mono">${escapeHtml(d.motor) || '—'}</strong></div>
+            <div><span class="text-slate-500 block">Quilometragem</span><strong class="text-slate-900">${d.km ? Number(d.km).toLocaleString('pt-BR') + ' km' : '—'}</strong></div>
+            <div><span class="text-slate-500 block">Cliente</span><strong class="text-slate-900">${escapeHtml(d.cliente) || '—'}</strong></div>
+            <div><span class="text-slate-500 block">Vistoriador</span><strong class="text-slate-900">${escapeHtml(d.vistoriador) || '—'}</strong></div>
+          </div>
+        </div>
+
+        <!-- Parecer Técnico de Chassi e Longarinas -->
+        <div class="print-card">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">2. Parecer Técnico — Chassi e Longarinas</h3>
+          <div class="p-4 rounded-xl bg-amber-50/70 border border-amber-200 text-xs text-slate-800 whitespace-pre-line leading-relaxed">
+            ${escapeHtml(d.parecerChassi) || 'Nenhum parecer técnico específico registrado.'}
+          </div>
+        </div>
+
+        <!-- Tabela Estrutural -->
+        <div class="print-card">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">3. Inspeção Estrutural</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 print-grid-2 gap-2">
+            ${state.estrutura.map((i) => `
+              <div class="flex items-start justify-between gap-2 px-3 py-2 rounded-lg border border-slate-200 text-xs">
+                <div>
+                  <span class="font-semibold text-slate-800 block">${escapeHtml(i.nome)}</span>
+                  ${i.obs ? `<span class="text-[11px] text-slate-500">${escapeHtml(i.obs)}</span>` : ''}
+                </div>
+                <span class="px-2 py-0.5 rounded-full border font-bold text-[10px] whitespace-nowrap ${getStatusColor(i.status)}">${i.status}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- Tabela de Pintura -->
+        <div class="print-card">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">4. Inspeção de Pintura (Medição em µm)</h3>
+          <table class="w-full text-left border-collapse text-xs border border-slate-200">
+            <thead>
+              <tr class="bg-slate-100 border-b border-slate-200 text-[11px] uppercase text-slate-600">
+                <th class="py-2 px-3">Peça</th>
+                <th class="py-2 px-3">Espessura</th>
+                <th class="py-2 px-3">Classificação</th>
+                <th class="py-2 px-3">Status</th>
+                <th class="py-2 px-3">Obs.</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              ${state.pintura.map((p) => {
+                const c = classifyMicrons(p.microns);
+                return `
+                  <tr>
+                    <td class="py-1.5 px-3 font-semibold text-slate-800">${escapeHtml(p.peca)}</td>
+                    <td class="py-1.5 px-3 font-mono">${p.microns ? p.microns + ' µm' : '—'}</td>
+                    <td class="py-1.5 px-3"><span class="px-2 py-0.5 rounded-full border text-[10px] font-bold ${c.cls}">${c.label}</span></td>
+                    <td class="py-1.5 px-3">${escapeHtml(p.status)}</td>
+                    <td class="py-1.5 px-3 text-slate-500">${escapeHtml(p.obs) || '—'}</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Observações Gerais -->
+        ${d.obsGeral ? `
+          <div class="print-card">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">5. Observações Gerais</h3>
+            <p class="text-xs text-slate-800 bg-slate-50 p-3.5 rounded-xl border border-slate-200 whitespace-pre-line">${escapeHtml(d.obsGeral)}</p>
+          </div>
+        ` : ''}
+
+        <!-- Registro Fotográfico -->
+        <div class="print-card">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2.5">6. Registro Fotográfico (${state.fotos.length})</h3>
+          ${fotosHtml}
+        </div>
+
+        <!-- Assinaturas -->
+        <div class="pt-8 grid grid-cols-2 gap-8 text-center text-xs text-slate-600 break-inside-avoid">
+          <div>
+            <div class="border-t border-slate-400 pt-2 font-semibold text-slate-800">${escapeHtml(d.vistoriador) || 'Vistoriador Responsável'}</div>
+            <span>Assinatura do Vistoriador</span>
+          </div>
+          <div>
+            <div class="border-t border-slate-400 pt-2 font-semibold text-slate-800">${escapeHtml(d.cliente) || 'Cliente / Solicitante'}</div>
+            <span>Ciente do Cliente</span>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // INICIALIZAÇÃO
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadDraft();
+      applyFormData();
+      renderQuickPhrases();
+      renderEstrutura();
+      renderPintura();
+      renderPhotos();
+      switchTab('dados');
+    });
+  </script>
+</body>
+</html>
+```
